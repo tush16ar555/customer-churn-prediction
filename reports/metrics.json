@@ -1,0 +1,146 @@
+{
+  "data": {
+    "customers": 7043,
+    "churn_rate": 0.2653698707936959,
+    "train": 5634,
+    "holdout": 1409,
+    "holdout_churners": 374
+  },
+  "models": {
+    "Logistic regression": {
+      "best_params": {
+        "alpha": 1.0
+      },
+      "cv_roc_auc_mean": 0.8426762697553218,
+      "cv_roc_auc_sd": 0.016580970268959983,
+      "holdout": {
+        "roc_auc": 0.8415471854090779,
+        "average_precision": 0.6556949536324945,
+        "brier": 0.13746964476737855,
+        "threshold": 0.2905222057221279,
+        "precision": 0.5318352059925093,
+        "recall": 0.7593582887700535,
+        "f1": 0.6255506607929515,
+        "top_20_percent": {
+          "contacted": 282,
+          "churners_reached": 188,
+          "share_of_all_churners": 0.5026737967914439,
+          "churn_rate_in_group": 0.6666666666666666,
+          "lift": 2.511586452762923
+        }
+      }
+    },
+    "XGBoost": {
+      "best_params": {
+        "colsample_bytree": 0.6433,
+        "learning_rate": 0.0587,
+        "max_depth": 2.0,
+        "min_child_weight": 10.0,
+        "n_estimators": 153.0,
+        "reg_lambda": 1.7212,
+        "subsample": 0.7307
+      },
+      "cv_roc_auc_mean": 0.8481870475025637,
+      "cv_roc_auc_sd": 0.016366805950932765,
+      "holdout": {
+        "roc_auc": 0.849249528533416,
+        "average_precision": 0.6728381551345112,
+        "brier": 0.1340322047472,
+        "threshold": 0.3299984931945801,
+        "precision": 0.5675675675675675,
+        "recall": 0.7299465240641712,
+        "f1": 0.6385964912280702,
+        "top_20_percent": {
+          "contacted": 282,
+          "churners_reached": 186,
+          "share_of_all_churners": 0.49732620320855614,
+          "churn_rate_in_group": 0.6595744680851063,
+          "lift": 2.484867447946296
+        }
+      }
+    }
+  },
+  "contract_type_only_roc_auc": 0.7340670128393914,
+  "bootstrap_95": {
+    "Logistic regression": [
+      0.8198286792332211,
+      0.8619790489440642
+    ],
+    "XGBoost": [
+      0.8272081739005541,
+      0.8692274601357854
+    ],
+    "XGBoost minus logistic regression": [
+      0.0013626077269005806,
+      0.014204993495068503
+    ]
+  },
+  "subgroups_logistic_regression": {
+    "gender=Female": {
+      "customers": 716,
+      "churn_rate": 0.2569832402234637,
+      "roc_auc": 0.8438317260542662,
+      "recall": 0.7663043478260869
+    },
+    "gender=Male": {
+      "customers": 693,
+      "churn_rate": 0.2741702741702742,
+      "roc_auc": 0.8409595061211678,
+      "recall": 0.7526315789473684
+    },
+    "is_senior=False": {
+      "customers": 1175,
+      "churn_rate": 0.2374468085106383,
+      "roc_auc": 0.8404197868663594,
+      "recall": 0.7347670250896058
+    },
+    "is_senior=True": {
+      "customers": 234,
+      "churn_rate": 0.405982905982906,
+      "roc_auc": 0.819310867095797,
+      "recall": 0.8315789473684211
+    }
+  },
+  "logistic_odds_ratios": {
+    "internet_type_Fiber optic": 2.325,
+    "payment_method_Electronic check": 1.505,
+    "is_paperless": 1.441,
+    "has_multiple_lines": 1.416,
+    "has_streaming_tv": 1.327,
+    "has_streaming_movies": 1.2,
+    "payment_method_Mailed check": 1.064,
+    "monthly_charge": 1.049,
+    "has_device_protection": 1.01,
+    "payment_method_Credit card (automatic)": 0.996,
+    "charge_vs_average": 0.976,
+    "has_partner": 0.969,
+    "has_online_backup": 0.876,
+    "has_dependents": 0.819,
+    "has_online_security": 0.729,
+    "has_tech_support": 0.664,
+    "has_phone": 0.589,
+    "contract_type_One year": 0.5,
+    "internet_type_None": 0.453,
+    "tenure_months": 0.439,
+    "contract_type_Two year": 0.267
+  },
+  "xgboost_mean_abs_shap": {
+    "tenure_months": 0.636,
+    "contract_type": 0.529,
+    "internet_type": 0.492,
+    "payment_method": 0.201,
+    "monthly_charge": 0.152,
+    "is_paperless": 0.143,
+    "has_tech_support": 0.097,
+    "has_online_security": 0.079,
+    "has_multiple_lines": 0.078,
+    "has_streaming_tv": 0.076,
+    "has_streaming_movies": 0.059,
+    "has_phone": 0.056,
+    "has_dependents": 0.053,
+    "charge_vs_average": 0.039,
+    "has_online_backup": 0.025,
+    "has_partner": 0.002,
+    "has_device_protection": 0.0
+  }
+}

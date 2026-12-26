@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: raw
+    tables:
+      - name: telco_customer_churn
+        description: IBM Telco sample, one row per customer, read straight from the CSV.
+        config:
+          external_location: "read_csv('data/raw/telco_customer_churn.csv', header=true, all_varchar=true)"

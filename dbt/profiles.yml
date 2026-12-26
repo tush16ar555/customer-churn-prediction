@@ -1,0 +1,8 @@
+# Paths are relative to the project root, which is where run.sh runs dbt from.
+churn:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: build/churn.duckdb
+      threads: 4
