@@ -1,5 +1,7 @@
 # Customer churn prediction
 
+**[Try the live demo](https://customer-churn-prediction-r947.onrender.com)** (free hosting, so the first visit can take about a minute to load)
+
 Which telecom customers are likely to leave, and does XGBoost find them better than logistic regression?
 
 **Answer:** XGBoost ranks customers slightly better, but the gain is too small to matter for a retention campaign. If the team contacts the riskiest 20% of customers, both models reach about half of everyone who leaves, 2.5 times as many as contacting customers at random. I would use logistic regression because it is easier to explain.
