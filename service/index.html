@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer churn predictor</title>
+<style>
+:root{--page:#f9f9f9;--card:#fff;--ink:#191919;--muted:#666;--line:#e7e7e7;--axis:#c2c2c2;--lr:#257de0;--xgb:#f47230;--accent:#1b64be}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#303030;--axis:#474747;--lr:#338ced;--xgb:#e76624;--accent:#84b9f3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:32px 20px 48px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}.muted{color:var(--muted);font-size:14px}a{color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}
+.key{margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}.two>*{min-width:0}
+label,legend{font-size:14px;font-weight:600}fieldset{border:0;padding:0;margin:0 0 14px}
+select,button,input{font:inherit;color:inherit}
+select{display:block;width:100%;padding:8px;margin:4px 0 14px;background:var(--card);border:1px solid var(--axis);border-radius:6px}
+input[type=range]{display:block;width:100%;height:28px;margin:4px 0 10px;accent-color:var(--lr)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px}
+.checks label{font-weight:400;display:flex;gap:8px;align-items:center;min-height:30px}.checks label:has(:disabled){color:var(--muted)}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button{padding:7px 14px;background:none;border:1px solid var(--axis);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.big{font-size:52px;font-weight:700;line-height:1.1}
+.row{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.row b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.track{position:relative;height:14px}.track i{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0}
+.track.mid::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--axis)}.track .neg{border-radius:4px 0 0 4px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.key span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}td:nth-child(2),th:nth-child(2){text-align:right;padding-right:20px}
+#error{color:var(--ink);border-left:3px solid var(--xgb);padding-left:10px}
+@media(max-width:760px){.two{grid-template-columns:1fr;gap:20px}.row{grid-template-columns:120px 1fr 52px}main{padding:20px 12px}section{padding:16px}}
+</style>
+</head>
+<body><main>
+<h1>Will this customer leave?</h1>
+<p>Describe a telecom customer and two machine learning models estimate the chance that they cancel. The models learned from 5,634 customers in IBM's public sample data.</p>
+<p class="muted"><a href="https://github.com/tush16ar555/customer-churn-prediction">Code and method on GitHub</a> · <a href="/docs">API documentation</a></p>
+<p id="error" role="alert" hidden></p>
+
+<section class="two">
+<form id="form">
+<h2>The customer</h2>
+<div class="buttons" style="margin-top:10px"><button type="button" data-preset="new">New fiber customer</button><button type="button" data-preset="loyal">Long-term customer</button></div>
+<label for="tenure">Months with the company: <output id="tenureOut"></output></label><input type="range" id="tenure" name="tenure_months" min="0" max="72">
+<label for="contract">Contract</label><select id="contract" name="contract_type"><option>Month-to-month<option>One year<option>Two year</select>
+<label for="internet">Internet</label><select id="internet" name="internet_type"><option>Fiber optic<option>DSL<option>None</select>
+<label for="payment">Payment</label><select id="payment" name="payment_method"><option>Electronic check<option>Mailed check<option>Bank transfer (automatic)<option>Credit card (automatic)</select>
+<fieldset><legend>Services and household</legend><div class="checks" id="checks"></div></fieldset>
+</form>
+<div aria-live="polite">
+<h2>Chance of leaving</h2>
+<div class="big" id="risk">…</div>
+<p id="summary"></p>
+<div id="models"></div>
+<h2 style="margin-top:24px">Why</h2>
+<p class="muted">How each fact moves the logistic regression score compared with an average customer. Right means more likely to leave.</p>
+<div id="reasons"></div>
+</div>
+</section>
+
+<section>
+<h2>Plan a retention campaign</h2>
+<p>If the team can only call some customers, start with the riskiest. This uses 1,409 customers the models never trained on.</p>
+<label for="share">Customers called: <output id="shareOut"></output></label><input type="range" id="share" min="1" max="100" value="20">
+<p id="campaignText" aria-live="polite"></p>
+<div class="key"><span style="--c:var(--lr)">Logistic regression</span><span style="--c:var(--xgb)">XGBoost</span><span style="--c:var(--muted)">Calling at random</span></div>
+<svg id="chart" viewBox="0 0 700 300" role="img" aria-label="Share of leaving customers reached against share of customers called"></svg>
+</section>
+
+<section>
+<h2>Is the model still seeing the customers it was trained on?</h2>
+<p>A model gets less reliable when its customers change. The monitor compares recent customers with the training data and flags features that have shifted.</p>
+<div class="buttons"><button type="button" data-mix="usual">Usual customers</button><button type="button" data-mix="changed">Sudden rush of new fiber customers</button><button type="button" data-mix="live">Live requests to this service</button></div>
+<div id="monitor" aria-live="polite"></div>
+<p class="muted" style="margin-top:12px">The first two are examples drawn from held-out customers. Drift score is the population stability index: under 0.10 is stable, above 0.25 has drifted. Live requests are kept in memory only and reset when the service restarts.</p>
+</section>
+
+<section><h2>Limits</h2><p style="margin:0">This is a portfolio demo on a public sample with no dates, so it could not be tested on a later period. The reasons show patterns, not causes. Do not use it for decisions about real customers.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id), form = $("form");
+const pct = x => (x * 100).toFixed(0) + "%";
+const COLOR = {"Logistic regression": "var(--lr)", "XGBoost": "var(--xgb)"};
+const CHECKS = {has_phone: "Phone", has_multiple_lines: "Multiple lines", has_online_security: "Online security",
+  has_online_backup: "Online backup", has_device_protection: "Device protection", has_tech_support: "Tech support",
+  has_streaming_tv: "Streaming TV", has_streaming_movies: "Streaming movies", is_paperless: "Paperless billing",
+  has_partner: "Has a partner", has_dependents: "Has dependents"};
+const ADD_ONS = Object.keys(CHECKS).slice(2, 8);
+const PRESETS = {
+  new: {tenure_months: 3, contract_type: "Month-to-month", internet_type: "Fiber optic", payment_method: "Electronic check",
+    on: ["has_phone", "has_streaming_tv", "is_paperless"]},
+  loyal: {tenure_months: 58, contract_type: "Two year", internet_type: "DSL", payment_method: "Credit card (automatic)",
+    on: ["has_phone", "has_online_security", "has_tech_support", "has_online_backup", "has_partner"]}};
+$("checks").innerHTML = Object.entries(CHECKS).map(([k, v]) => `<label><input type="checkbox" name="${k}">${v}</label>`).join("");
+
+async function get(url, options) {
+  try {
+    const r = await fetch(url, options);
+    if (!r.ok) throw new Error(r.status);
+    $("error").hidden = true;
+    return await r.json();
+  } catch (e) {
+    $("error").textContent = "The service did not answer. Reload the page in a moment.";
+    $("error").hidden = false;
+    throw e;
+  }
+}
+
+// Keep the services possible: add-ons need internet, extra lines need a phone.
+function tidy() {
+  const f = form.elements, offline = f.internet_type.value === "None";
+  for (const a of ADD_ONS) { f[a].disabled = offline; if (offline) f[a].checked = false; }
+  if (offline) f.has_phone.checked = true;
+  f.has_phone.disabled = offline;
+  f.has_multiple_lines.disabled = !f.has_phone.checked;
+  if (!f.has_phone.checked) f.has_multiple_lines.checked = false;
+  $("tenureOut").textContent = f.tenure_months.value;
+}
+
+let latest = 0;
+async function predict() {
+  tidy();
+  const f = form.elements, body = {tenure_months: +f.tenure_months.value};
+  for (const k of ["contract_type", "internet_type", "payment_method"]) body[k] = f[k].value;
+  for (const k in CHECKS) body[k] = f[k].checked;
+  const mine = ++latest;
+  const r = await get("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (mine !== latest) return;  // a newer change is already on its way
+  const p = r.churn_risk["Logistic regression"], top = 1 - r.riskier_than;
+  $("risk").textContent = pct(p);
+  $("summary").textContent = `The average is ${pct(r.average_churn_rate)}. ` + (top <= 0.2
+    ? "This customer is in the riskiest 20%, so they would be on the call list."
+    : `Riskier than ${pct(r.riskier_than)} of customers, so not in the riskiest 20% to call.`)
+    + ` Estimated bill: $${r.monthly_charge.toFixed(0)} a month.`;
+  $("models").innerHTML = Object.entries(r.churn_risk).map(([n, v]) =>
+    `<div class="row"><span>${n}</span><div class="track"><i style="left:0;width:${v * 100}%;background:${COLOR[n]}"></i></div><b>${pct(v)}</b></div>`).join("");
+  $("reasons").innerHTML = r.reasons.map(({reason, log_odds: v}) => {
+    const w = Math.min(Math.abs(v) / 3, 1) * 50;
+    return `<div class="row"><span>${reason}</span><div class="track mid"><i class="${v < 0 ? "neg" : ""}" style="${v < 0 ? "right" : "left"}:50%;width:${w}%;background:var(--lr)"></i></div><b>${v > 0 ? "+" : ""}${v.toFixed(1)}</b></div>`;
+  }).join("");
+}
+
+function preset(name) {
+  const {on, ...values} = PRESETS[name];
+  for (const k in values) form.elements[k].value = values[k];
+  for (const k in CHECKS) { form.elements[k].disabled = false; form.elements[k].checked = on.includes(k); }
+  predict();
+}
+
+let plan;
+let width = 700;  // drawn at its real width so the text stays readable on phones
+const X = k => 46 + k * (width - 64) / 100, Y = s => 262 - s * 2.4;
+function drawCampaign() {
+  width = $("chart").clientWidth || 700;
+  $("chart").setAttribute("viewBox", `0 0 ${width} 300`);
+  const k = +$("share").value, rate = n => plan.reached[n].map(v => v / plan.churners * 100);
+  const line = (v, c, extra = "") => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" ${extra} points="${v.map((s, i) => X(i) + "," + Y(s)).join(" ")}"/>`;
+  let svg = "";
+  for (const t of [0, 25, 50, 75, 100]) svg += `<line x1="46" x2="${X(100)}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="38" y="${Y(t) + 4}" text-anchor="end">${t}%</text><text x="${X(t)}" y="280" text-anchor="middle">${t}%</text>`;
+  svg += `<text x="46" y="12">Leaving customers reached</text><text x="${X(100)}" y="297" text-anchor="end">Customers called</text>`;
+  svg += `<line x1="${X(k)}" x2="${X(k)}" y1="${Y(100)}" y2="${Y(0)}" stroke="var(--muted)"/>` + line([...Array(101).keys()], "var(--muted)", 'stroke-dasharray="6 4"');
+  for (const n in COLOR) svg += line(rate(n), COLOR[n]) + `<circle cx="${X(k)}" cy="${Y(rate(n)[k])}" r="5" fill="${COLOR[n]}" stroke="var(--card)" stroke-width="2"/>`;
+  $("chart").innerHTML = svg;
+  $("shareOut").textContent = `${k}% (${plan.contacted[k].toLocaleString()} people)`;
+  const [a, b] = Object.keys(COLOR).map(n => plan.reached[n][k]);
+  $("campaignText").textContent = `Of ${plan.churners} customers who left, logistic regression reaches ${a} and XGBoost ${b}. Calling at random would reach about ${Math.round(plan.churners * k / 100)}.`;
+}
+
+const ICON = {stable: "✓", watch: "!", drifted: "▲"}, WORD = {stable: "Stable", watch: "Worth a look", drifted: "Drifted"};
+async function monitor(mix) {
+  document.querySelectorAll("[data-mix]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mix === mix));
+  const r = await get(mix === "live" ? "/monitoring" : "/monitoring/example?mix=" + mix);
+  if (!r.features.length) {
+    $("monitor").innerHTML = `<p>${r.rows} live request${r.rows === 1 ? "" : "s"} so far. The monitor needs ${r.needed} before it can judge.</p>`;
+    return;
+  }
+  const name = f => { const s = f.replace(/^(has|is)_/, "").replaceAll("_", " "); return (s[0].toUpperCase() + s.slice(1)).replace("tv", "TV"); };
+  $("monitor").innerHTML = `<p><strong>${ICON[r.status]} ${WORD[r.status]}</strong>, based on ${r.rows} customers. The biggest changes:</p>
+    <table><tr><th>Feature<th>Drift score<th>Status</tr>${r.features.slice(0, 5).map(f =>
+      `<tr><td>${name(f.feature)}<td>${f.psi.toFixed(2)}<td>${ICON[f.status]} ${WORD[f.status]}</tr>`).join("")}</table>`;
+}
+
+addEventListener("resize", () => plan && drawCampaign());
+let wait;
+form.addEventListener("input", () => { tidy(); clearTimeout(wait); wait = setTimeout(predict, 150); });
+form.addEventListener("submit", e => e.preventDefault());
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => preset(b.dataset.preset)));
+document.querySelectorAll("[data-mix]").forEach(b => b.addEventListener("click", () => monitor(b.dataset.mix)));
+$("share").addEventListener("input", () => plan && drawCampaign());
+preset("new");
+get("/campaign").then(r => { plan = r; drawCampaign(); });
+monitor("usual");
+</script>
+</body></html>

@@ -33,7 +33,7 @@ Tenure, contract type and internet type matter most:
 ## How it works
 
 ```
-CSV -> dbt staging view -> star schema -> churn_features -> train.py -> reports/
+CSV -> dbt staging view -> star schema -> churn_features -> train.py -> reports/, service/
                            (DuckDB)
 ```
 
@@ -54,6 +54,22 @@ dbt runs 19 data tests: unique keys, valid values, relationships between tables,
 3. Picks each cut-off from out-of-fold training predictions, so the holdout never influences it.
 4. Scores the holdout once and bootstraps the 95% intervals.
 
+## Prediction service
+
+`service/` puts the models behind a FastAPI service with a page where anyone can try them.
+
+| Address | What it does |
+|---|---|
+| `/` | Demo page: score a customer, plan a campaign, see drift |
+| `POST /predict` | Risk from both models, and what pushed the score up or down |
+| `GET /monitoring` | Drift report on the last 1,000 requests, kept in memory only |
+| `GET /monitoring/example?mix=changed` | The same report on an example where the customer mix has shifted |
+| `GET /health` | Status check for the host |
+
+- Input that makes no sense, such as tech support without internet, is refused with a clear error.
+- The monitor compares requests with the training data using the population stability index and flags features above 0.25. It waits for 100 requests, because smaller samples give false alarms.
+- The Docker build rebuilds the tables, retrains both models and runs every test. If a test fails, no image is produced.
+
 ## Run it
 
 Needs Python 3.13. Takes about 30 seconds after installation.
@@ -65,6 +81,14 @@ pip install -r requirements.txt
 ```
 
 On Windows, use Git Bash or WSL.
+
+Then start the service and open http://localhost:7860:
+
+```bash
+uvicorn service.app:app --port 7860
+```
+
+Or with Docker: `docker build -t churn . && docker run -p 7860:7860 churn`
 
 ## Limits
 
